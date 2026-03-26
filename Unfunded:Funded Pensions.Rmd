@@ -1,0 +1,734 @@
+---
+title: "Pension Graphs"
+output: html_document
+date: "2026-01-21"
+---
+
+# Old Age Dependency Ratios
+
+```{r}
+library(tidyverse)
+library(janitor)
+library(countrycode)
+install.packages("ggflags", repos = c("https://jimjam-slam.r-universe.dev", "https://cloud.r-project.org"))
+
+install.packages("ggflags")
+library(ggflags)
+
+oadr <- read.csv("2050_oadr.csv")
+
+oadr <- clean_names(oadr)
+
+oadr <- oadr %>%
+  mutate(country = old_age_dependency_ratio) %>% 
+  select(-old_age_dependency_ratio)
+
+
+
+
+oadr$iso2 <- countrycode(
+  oadr$country,
+  origin = "country.name",
+  destination = "iso2c"
+)
+
+oadr <- oadr %>% mutate(iso2 = tolower(iso2))
+
+oadr <- oadr %>%
+  drop_na(iso2)
+
+
+
+# dumbell plot or lollipop chart
+
+ggplot(oadr, aes(x = iso2)) +
+  geom_segment(
+    aes(y = x2025, yend = x2050, xend = iso2),
+    linewidth = 1,
+    color = "grey60"
+  ) + 
+  geom_flag(
+    aes(y = x2025, country = iso2),
+    size = 8
+  ) +
+  geom_point(
+    aes(y = x2050),
+    size = 3,
+    shape = 21,
+    fill = "red",
+    color = "red"
+  ) +
+  scale_x_discrete(labels = toupper) +
+  labs(
+    x = "",
+    y = "Old-age dependency ratio 2025 vs 2050",
+    title = "Current vs Projected 2050 Old-age dependency ratios"
+  ) +
+  theme_minimal() +
+theme(
+  axis.text.x = element_text(
+    angle = 45,
+    hjust = 1,
+    size = 14
+  ),
+  axis.text.y = element_text(size = 14),
+  axis.title.y = element_text(size = 14),
+  plot.title = element_text(
+    hjust = 0.5,
+    face = "bold",
+    size = 22
+  )
+)
+
+ggsave(filename = "oadr.png", width = 10,height = 6, dpi = 300)
+
+
+
+
+```
+
+
+# Remittances
+
+```{r}
+
+library(tidyverse)
+library(janitor)
+
+remittance <- read.csv("Remittanceflows.csv")
+
+
+remittance <- remittance %>%
+  pivot_longer(
+    cols = -Year,
+    names_to = "Region",
+    values_to = "Remittance outflows in USD Billions"
+  )
+
+ggplot(remittance, 
+       aes(x = Year, 
+           y = `Remittance outflows in USD Billions`, 
+           color = Region)) +
+  geom_line(linewidth = 1.2) +
+  labs(
+    x = "Year",
+    y = "Remittance outflows (USD billions)",
+    title = "Remittance Outflows by Region",
+    color = "Region"
+  ) +
+  scale_x_continuous(
+    breaks = seq(min(remittance$Year), 
+                 max(remittance$Year), 
+                 by = 5)
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1,
+      size = 12
+    ),
+    axis.text.y = element_text(size = 12),
+    axis.title = element_text(size = 14),
+    legend.title = element_text(size = 14),
+    legend.text = element_text(size = 12),
+    plot.title = element_text(
+      hjust = 0.5,
+      face = "bold",
+      size = 18
+    ),
+    legend.position = "right"
+  )
+
+ggsave(filename = "remittance.png", width = 10,height = 6, dpi = 300)
+
+```
+
+
+# DB Pension Plan Funding Ratios
+
+```{r}
+
+library(tidyverse)
+
+dbplans <- read.csv("fv7pjm.csv")
+
+dbplans <- dbplans %>%
+  filter(X.1 == "Funding ratio")
+
+dbplans <- dbplans %>%
+  mutate('2014' = X2014) %>% 
+  select(-X2014)
+
+dbplans <- dbplans %>%
+  mutate('2015' = X2015) %>% 
+  select(-X2015)
+
+dbplans <- dbplans %>%
+  mutate('2016' = X2016) %>% 
+  select(-X2016)
+
+dbplans <- dbplans %>%
+  mutate('2017' = X2017) %>% 
+  select(-X2017)
+
+dbplans <- dbplans %>%
+  mutate('2018' = X2018) %>% 
+  select(-X2018)
+
+dbplans <- dbplans %>%
+  mutate('2019' = X2019) %>% 
+  select(-X2019)
+
+dbplans <- dbplans %>%
+  mutate('2020' = X2020) %>% 
+  select(-X2020)
+
+dbplans <- dbplans %>%
+  mutate('2021' = X2021) %>% 
+  select(-X2021)
+
+dbplans <- dbplans %>%
+  mutate('2022' = X2022) %>% 
+  select(-X2022)
+
+dbplans <- dbplans %>%
+  mutate('2023' = X2023) %>% 
+  select(-X2023)
+
+dbplans <- dbplans %>%
+  mutate('2024' = X2024) %>% 
+  select(-X2024)
+
+dbplans <- dbplans %>%
+  pivot_longer(
+    cols = '2014':'2024',
+    names_to = "year",
+    values_to = "funding_ratio"
+  )
+
+
+library(ggflags)
+library(countrycode)
+
+dbplans$iso2 <- countrycode(
+  dbplans$X,
+  origin = "country.name",
+  destination = "iso2c"
+)
+
+dbplans <- dbplans %>% mutate(iso2 = tolower(iso2))
+
+dbplans <- dbplans %>% 
+  mutate(funding_ratio = as.numeric(funding_ratio))
+
+dbplans <- dbplans %>%
+  mutate(year = as.numeric(year))
+
+
+
+
+# Prepare data
+dbplans <- dbplans %>%
+  # convert columns to proper types
+  mutate(
+    year = as.integer(year),
+    funding_ratio = as.numeric(funding_ratio),
+    iso2 = tolower(countrycode(X, origin = "country.name", destination = "iso2c"))
+  ) %>%
+  # remove rows with NA funding_ratio
+  filter(!is.na(funding_ratio)) %>%
+  # keep only countries with all funding ratios >= 60
+  group_by(X) %>%
+  filter(all(funding_ratio >= 60)) %>%
+  ungroup() %>%
+  # create flag info: use 2024 if available, otherwise 2023
+  group_by(X) %>%
+  mutate(
+    flag_year = if_else(any(year == 2024 & !is.na(funding_ratio)), 2024, 2023)
+  ) %>%
+  ungroup()
+
+# Create flag dataset (one row per country for flag)
+flag_data <- dbplans %>%
+  group_by(X) %>%
+  filter(year == flag_year) %>%
+  slice(1) %>%  # in case multiple rows per year
+  ungroup()
+
+# Plot
+ggplot(dbplans, aes(x = year, y = funding_ratio)) +
+  geom_line(linewidth = 1.2, color = "steelblue") +
+  geom_flag(
+    data = flag_data,
+    aes(country = iso2),
+    size = 6
+  ) +
+  labs(
+    x = "Year",
+    y = "Funding ratio (%)",
+    title = "DB Plan Funding Ratios"
+  ) +
+  scale_x_continuous(breaks = seq(2012, 2024, by = 4)) +
+  scale_y_continuous(breaks = seq(25, 150, by = 25), limits = c(25, 150)) +
+  facet_wrap(~X, ncol = 4, scales = "fixed") +  # single column, each country stacked
+  theme_minimal(base_size = 14) +
+  theme(
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_blank(),
+    strip.text = element_text(size = 14, face = "bold"),
+    axis.text.x = element_text(size = 12),
+    axis.text.y = element_text(size = 12),
+    axis.title = element_text(size = 14),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 20),
+    legend.position = "none",
+    panel.spacing = unit(1, "lines")
+  )
+
+ggsave(filename = "dbplans.png", width = 10,height = 6, dpi = 300)
+
+```
+
+
+
+# Outlook of Unfunded Pension Systems
+
+```{r}
+
+library(tidyverse)
+library(countrycode)
+library(ggflags)
+
+unfunded <- read.csv("zimst8.csv")
+
+unfunded <- unfunded %>% 
+  select(Country, X2025, X2060, Change)
+
+
+unfunded$iso2 <- countrycode(
+  unfunded$Country,
+  origin = "country.name",
+  destination = "iso2c"
+)
+
+unfunded <- unfunded %>% mutate(iso2 = tolower(iso2))
+
+unfunded <- unfunded %>%
+  drop_na(iso2)
+
+
+unfunded %>%
+  mutate(
+    iso2_chr = as.character(iso2),
+    iso2_ord = fct_reorder(iso2_chr, Change)
+  ) %>%
+  ggplot(aes(x = iso2_ord, y = Change)) +
+  
+  # bars
+  geom_col(fill = "steelblue", width = 0.7) +
+  
+  # flags (stay on bars)
+  geom_flag(
+    aes(country = iso2_chr),
+    y = ifelse(unfunded$Change >= 0, unfunded$Change + 0.1, unfunded$Change - 0.1),
+    size = 5
+  ) +
+  
+  # x-axis labels = country names
+  scale_x_discrete(
+    labels = setNames(unfunded$Country, unfunded$iso2)
+  ) +
+  
+  # reference line
+  geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.4) +
+  
+  labs(
+    title = "Change in Pension Spending Relative to GDP in Primarily Unfunded Pension Systems, 2025–2060",
+    x = NULL,
+    y = "Change in Pension Spending (% of GDP), 2025–2060"
+  ) +
+  
+  theme_gray(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.grid.major.x = element_blank(),
+    plot.title = element_text(
+      hjust = 0.5, 
+      face = "bold",
+      size = 14
+    )
+  )
+
+ggsave(filename = "unfunded.png", width = 10,height = 6, dpi = 300)
+
+
+```
+
+
+
+# Pension Replacement Rates
+
+```{r}
+
+library(tidyverse)
+library(countrycode)
+library(ggflags)
+
+replacement <- read.csv("y2ue6z.csv")
+
+
+replacement <- replacement %>%
+  mutate(
+    iso2 = countrycode(Country, origin = "iso3c", destination = "iso2c")
+  )
+
+
+
+
+replacement_plot <- replacement %>%
+  mutate(
+    iso2_ord = fct_reorder(iso2, Net)
+  )
+
+replacement_plot <- replacement_plot %>%
+  mutate(iso2 = tolower(iso2))
+
+ggplot(
+  replacement_plot,
+  aes(x = iso2_ord, y = Net)
+) +
+  
+  # all bars (grey)
+  geom_col(fill = "grey70", width = 0.7) +
+  
+  # highlight Italy & Korea (blue)
+  geom_col(
+    data = replacement_plot %>% filter(iso2 %in% c("it", "kr")),
+    fill = "steelblue",
+    width = 0.7
+  ) +
+  
+  # flags on top of Italy & Korea bars
+  geom_flag(
+    data = replacement_plot %>% filter(iso2 %in% c("it", "kr")),
+    inherit.aes = FALSE,
+    aes(
+      x = iso2_ord,
+      y = Net + 2,
+      country = iso2
+    ),
+    size = 6
+  ) +
+  
+  labs(
+    title = "Net Pension Replacement Rates",
+    x = NULL,
+    y = "Net Replacement Rate (%)"
+  ) +
+  
+ theme_gray(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.grid.major.x = element_blank(),
+    plot.title = element_text(
+      hjust = 0.5, 
+      face = "bold",
+      size = 14
+    )
+  ) +
+  
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.15)))
+
+
+ggsave(filename = "replacement.png", width = 10,height = 6, dpi = 300)
+
+```
+
+
+# Inter-generational Transfers
+
+```{r}
+
+library(tidyverse)
+library(janitor)
+
+transfer <- read.csv("intergenerational_transfer.csv")
+
+transfer <- clean_names(transfer)
+
+
+ggplot(transfer, aes(x = age_group, y = percent_receiving_money, fill = survey)) +
+  
+  geom_col(
+    position = position_dodge(width = 0.7),
+    width = 0.6
+  ) +
+
+  facet_wrap(~ parent, nrow = 1) +
+  
+  scale_fill_manual(
+    values = c("Italy" = "lightgreen",
+               "South Korea" = "skyblue")
+  ) +
+  labs(
+    title = "Percent receiving money from children by gender and age group",
+    x = NULL,
+    y = NULL,
+    fill = NULL
+  ) +
+  scale_y_continuous(breaks = seq(0, 75, by = 10), limits = c(0, 75)) +
+  theme_gray(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.grid.major.x = element_blank(),
+    plot.title = element_text(
+      hjust = 0.5, 
+      face = "bold",
+      size = 14
+    )
+  )
+
+ggsave(filename = "transfers.png", width = 10,height = 6, dpi = 300)
+
+```
+
+
+# Old Age Poverty-Related Suicides 
+
+```{r}
+
+library(tidyverse)
+library(janitor)
+
+suicide <- read.csv("suicides.csv")
+
+suicide <- clean_names(suicide)
+
+oecd_iso3 <- c(
+  "AUS","AUT","BEL","CAN","CHL","COL","CRI","CZE","DNK","EST",
+  "FIN","FRA","DEU","GRC","HUN","ISL","IRL","ISR","ITA","JPN",
+  "KOR","LVA","LTU","LUX","MEX","NLD","NZL","NOR","POL","PRT",
+  "SVK","SVN","ESP","SWE","CHE","TUR","GBR","USA"
+)
+
+suicide <- suicide %>%
+  filter(spatial_dim_value_code %in% oecd_iso3)
+
+suicide <- suicide %>% 
+  filter(dim1 == "Both sexes")
+
+suicide <- suicide %>% 
+  select(-dim1)
+
+suicide <- suicide %>% 
+  select(-indicator)
+
+suicide <- suicide %>% 
+  select(-location_type)
+
+
+suicide <- suicide %>%
+  pivot_wider(
+    names_from = dim2,
+    values_from = value
+  )
+
+
+suicide <- suicide %>%
+  mutate(
+    diff_70plus_30_49 = `70+  years` - `30-49 years`
+  )
+
+
+suicide <- suicide %>%
+  mutate(
+    iso2 = countrycode(spatial_dim_value_code, origin = "iso3c", destination = "iso2c")
+  )
+
+suicide <- suicide %>%
+  mutate(iso2 = tolower(iso2))
+
+ggplot(suicide, aes(x = spatial_dim_value_code, y = diff_70plus_30_49)) +
+  # all bars (grey)
+  geom_col(fill = "grey70", width = 0.7) +
+  # highlight Italy & Korea (blue)
+  geom_col(
+    data = suicide %>% filter(iso2 %in% c("it", "kr")),
+    fill = "steelblue",
+    width = 0.7
+  ) +
+  # flags on top of Italy & Korea bars
+  geom_flag(
+    data = suicide %>% filter(iso2 %in% c("it", "kr")),
+    inherit.aes = FALSE,
+    aes(
+      x = spatial_dim_value_code,
+      y = diff_70plus_30_49 + 2,
+      country = iso2
+    ),
+    size = 6
+  ) +
+  
+  labs(
+    title = "Suicide Rate Differentials in People Aged 70+ vs 30-49 per 100,000",
+    x = NULL,
+    y = "Suicide Rate Differential per 100,000"
+  ) +
+  
+ theme_gray(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.grid.major.x = element_blank(),
+    plot.title = element_text(
+      hjust = 0.5, 
+      face = "bold",
+      size = 14
+    )
+  ) +
+  
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.15)))
+
+ggsave(filename = "suicides.png", width = 10,height = 6, dpi = 300)
+
+```
+
+
+
+# Pension Assets to GDP Ratio for Funded Systems
+
+```{r}
+
+library(tidyverse)
+library(janitor)
+library(ggflags)
+library(countrycode)
+
+assets <- read.csv("pension_fund_assets_to_gdp.csv")
+
+assets$iso2c <- countrycode(assets$Country,
+                            origin = "country.name",
+                            destination = "iso2c")
+
+assets <- assets %>% mutate(iso2 = tolower(iso2c))
+
+assets <- assets %>%
+  arrange(Assets_to_gdp_percent) %>%
+  mutate(Country = factor(Country, levels = Country))
+
+ggplot(assets, aes(x = Country, y = Assets_to_gdp_percent)) +
+  
+  geom_col(fill = "grey70", width = 0.7) +
+  geom_col(
+    data = assets %>% filter(iso2 %in% c("ca", "nl")),
+    fill = "steelblue",
+    width = 0.7
+  ) +
+  
+  geom_flag(
+    data = assets %>% filter(iso2c %in% c("CA", "NL")),
+    aes(
+      x = Country,
+      y = Assets_to_gdp_percent + 5,
+      country = tolower(iso2c)
+    ),
+    size = 6
+  ) +
+  geom_hline(
+    yintercept = 100,
+    linetype = "dotted",
+    color = "red",
+    linewidth = 1
+  ) +
+  labs(
+    title = "Pension Assets-to-GDP Ratio for Funded Systems 2025",
+    x = NULL,
+    y = "Pension Fund Assets (% of GDP)"
+  ) +
+  
+  theme_gray(base_size = 12) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.grid.major.x = element_blank(),
+    plot.title = element_text(
+      hjust = 0.5,
+      face = "bold",
+      size = 14
+    )
+  )
+
+ggsave(filename = "assets.png", width = 10,height = 6, dpi = 300)
+
+assets_changed <- read.csv("pension_fund_assets_to_gdp_2.csv")
+
+assets_changed$iso2c <- countrycode(assets_changed$Country,
+                            origin = "country.name",
+                            destination = "iso2c")
+
+assets_changed <- assets_changed %>% mutate(iso2 = tolower(iso2c))
+
+
+ggplot(assets_changed, aes(x = Country, y = Assets_to_gdp_percent)) +
+  
+  geom_segment(
+    aes(
+      y = Assets_to_gdp_percent_2020,
+      yend = Assets_to_gdp_percent,
+      x = Country
+    ),
+    color = "grey60",
+    linewidth = 1
+  ) +
+  
+  geom_point(
+  aes(
+    y = Assets_to_gdp_percent_2020,
+    color = "2020"
+  ),
+  size = 3
+) +
+scale_color_manual(
+  name = NULL,
+  values = c("2020" = "red")
+) + 
+
+  geom_flag(
+    aes(
+      y = Assets_to_gdp_percent,
+      country = tolower(iso2c)  
+    ),
+    size = 6
+  ) +
+  
+  geom_hline(
+    yintercept = 100,
+    linetype = "dotted",
+    color = "red"
+  ) +
+  
+  labs(
+    title = "Pension Fund Assets (% of GDP): Current vs 2020",
+    x = "Pension Fund Assets (% of GDP)",
+    y = NULL
+  ) +
+  
+  theme_minimal() +
+theme(
+  axis.text.x = element_text(
+    angle = 45,
+    hjust = 1,
+    size = 14
+  ),
+  axis.text.y = element_text(size = 14),
+  axis.title.y = element_text(size = 14),
+  plot.title = element_text(
+    hjust = 0.5,
+    face = "bold",
+    size = 22
+  )
+)
+
+ggsave(filename = "assets2.png", width = 10,height = 6, dpi = 300)
+  
+```
+
+
